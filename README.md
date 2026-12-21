@@ -1,0 +1,83 @@
+# ACTS world model: backup index
+
+This file lists where the ACTS world-model code, data, checkpoints and results are stored (November 2026 backups/releases).
+The project page itself (`index.html`, `static/`) is served by GitHub Pages from this branch.
+
+* **Latest code that was run**: branch [`code`](https://github.com/acts-world-model/acts-world-model.github.io/tree/code) (2026-11-16 state, includes the sensor-only / no-force ablation).
+* Cluster root used everywhere below: `/group2/ct/weihanx/world_model` (abbreviated `WM/`). Hugging Face account: `WitneyWW`.
+
+## 1. Hugging Face repositories
+
+| date | repo | type / visibility | what is stored | local source (save path) |
+|---|---|---|---|---|
+| 2026-11-08 | [`WitneyWW/acts-world-model`](https://huggingface.co/WitneyWW/acts-world-model) | model, **private** | first self-contained code release of the 3 causal runs (`umi_all`, `rope`, `pusht`): data prep, train, infer, eval, configs, splits, `REPRO_CHECKS.md` | `WM/acts_release/` |
+| 2026-11-08 | [`WitneyWW/vtm-cosmos-data`](https://huggingface.co/datasets/WitneyWW/vtm-cosmos-data) (created 09-22, extended 11-08) | dataset, public | added `raw/videos/<ep>/<5 streams>.mp4`, `raw/parquet/<ep>.parquet`, `raw/episodes.json` (166 split episodes, 16 GB), `splits/`, and the 3 `val0909` action dirs that were missing since 09-22. Existing: `mixed_{mb,pushT,rope}_{latents,actions}` (2,590 files) | latents/actions: `WM/mixed_{mb,pushT,rope}_{latents,actions}/`; raw staging: `WM/.hf_stage_acts/{raw,splits}/` |
+| 2026-11-13 (updated until 11-17) | [`WitneyWW/acts-sensoronly-ablation`](https://huggingface.co/WitneyWW/acts-sensoronly-ablation) | model, public (14,292 files) | code + data + raw + checkpoints + results of the sensor-only / no-force ablation, see section 2 | staging: `WM/acts_sensoronly_release/` (file symlinks to the real data/ckpts) |
+| 2026-11-10 | Space [`WitneyWW/vtm-sensoronly-vs-all`](https://huggingface.co/spaces/WitneyWW/vtm-sensoronly-vs-all) | static Space, public | motherboard: sensor-only (ep017) vs `umi_all` (ep019): GT / sensor-only / umi_all videos + PSNR/SSIM/LPIPS | page builder `WM/checkpoints/hf_spaces/build_sensoronly_vs_all_space.py`; media `WM/vtm_cosmos/runs/val_qual_sensoronly_vs_all/` |
+| 2026-11-17 | Space [`WitneyWW/acts-sensoronly-force-ablation`](https://huggingface.co/spaces/WitneyWW/acts-sensoronly-force-ablation) | static Space, public | sensor-only ± force table (epoch_009 / epoch_014) and 6 example cases | tables: `WM/vtm_cosmos/runs/sensoronly_force_table_1117.md`, `sensoronly_force_test_epoch009_1117.md`, `main_table_sensoronly_force_e014_test_1117.md` |
+
+Earlier (not November, listed for completeness): `WitneyWW/vtm-cosmos-nano-ckpts` (model, 09-22: `custom_v1` ep010, `rope_v1`/`pusht_v1`/`umi_all_v1` ep019),
+Spaces `acts-causal-rollouts` (09-18) and `acts-short-horizon` (09-25).
+
+## 2. `WitneyWW/acts-sensoronly-ablation`: contents and local save paths
+
+Sensor-only = the two per-hand view-action streams are not modelled; no-force = `sensor_actions_fps15_noforce.pt` (the `k_f·Δf·n` term removed).
+
+### Checkpoints (`checkpoints/<run>/` on the Hub)
+
+Local runs live in `WM/vtm_cosmos/runs/<run>/` (`epoch_XXX.pt`, `last.pt`, `best.pt`, `config.yaml`, `train.log`, `metrics.jsonl`, `action_normalizer.json`).
+File index is 0-based: `epoch_014.pt` is the 15th epoch.
+
+| run | task | on the Hub | local (all epochs 000-019) |
+|---|---|---|---|
+| `nano_action_causal_umi_sensoronly_noforce_v1` (Slurm 884599, `rebuttal_2`) | motherboard | `epoch_013.pt` only (uploaded while training, 14/20) | `WM/vtm_cosmos/runs/nano_action_causal_umi_sensoronly_noforce_v1/` incl. `epoch_019.pt` (**not uploaded**) |
+| `nano_action_causal_umi_sensoronly_v1` (Slurm 869528, `rebuttal_1`) | motherboard | results only (`results/.../test_epoch_009`, `test_epoch_014`), **no checkpoint** | `WM/vtm_cosmos/runs/nano_action_causal_umi_sensoronly_v1/` incl. `epoch_019.pt` |
+| `nano_action_causal_pusht_v1` (parent, full model) | pushT | `epoch_014`, `epoch_015`, `epoch_019` | `WM/vtm_cosmos/runs/nano_action_causal_pusht_v1/` |
+| `nano_action_causal_rope_v1` (parent, full model) | rope | `epoch_014`, `epoch_015`, `epoch_019` | `WM/vtm_cosmos/runs/nano_action_causal_rope_v1/` |
+| `nano_action_causal_pusht_sensoronly_v1` | pushT | `epoch_009`, `epoch_014` | trained by a collaborator; only the Hub copy |
+| `nano_action_causal_rope_sensoronly_v1` | rope | `epoch_009` | trained by a collaborator; only the Hub copy |
+| tactile VAE LoRA | | `checkpoints/vae/lora_last.pt` (+ `train_config.json`) | |
+
+The pushT / rope sensor-only runs (with and without force) were run and uploaded by a collaborator (`jhhj25`); part of their results sit in open
+pull requests (`refs/pr/N`) of the Hub repo and were read from there (`WM/.acts_pr3_dl/`).
+
+### Data (`data/` on the Hub, 166 split episodes)
+
+`data/mixed_mb_{latents,actions}` (46 GB), `data/mixed_pushT_{latents,actions}` (32 GB), `data/mixed_rope_{latents,actions}` (46 GB), `data/raw/` (16 GB: videos, parquet, `episodes.json`).
+Actions per episode: `sensor_actions_with_dforce_fps15.pt`, `sensor_actions_fps15_noforce.pt`, `view_actions_fps15.pt`.
+Local sources: `WM/mixed_{mb,pushT,rope}_{latents,actions}/`.
+
+### Results (`results/<run>/<split>_epoch_XXX/` on the Hub)
+
+| run | stored |
+|---|---|
+| `nano_action_causal_umi_sensoronly_noforce_v1` | `test_epoch_009` (20 cases; png strips omitted) |
+| `nano_action_causal_umi_sensoronly_v1` | `test_epoch_009`, `test_epoch_014` |
+| `nano_action_causal_pusht_sensoronly_v1` | `val_epoch_009`, `test_epoch_009`, `test_epoch_014` |
+| `nano_action_causal_rope_sensoronly_v1` | `val_epoch_009`, `test_epoch_009` |
+
+Local motherboard eval dirs: `WM/vtm_cosmos/runs/<run>/contact_epoch_XXX_test/` (`umi_sensoronly_v1`: 009, 013, 014, 017; `umi_sensoronly_noforce_v1`: 009, 013).
+Eval of the +force pushT/rope runs at epoch 9 (done locally 11-17): `WM/.acts_so_pr3_eval/`.
+
+Summary tables on the Hub root: `RESULTS_sensoronly_force_1117.md`, `RESULTS_sensoronly_force_test_epoch009.md`, `RESULTS_main_sensoronly_force_epoch014_test.md`.
+Finding (matched epoch_009): force minus no-force is at most 0.6 dB everywhere, with no consistent benefit.
+
+## 3. GitHub
+
+| branch | content | local repo |
+|---|---|---|
+| `main` | project page + this backup index | `WM/.acts_github` (branch `main`) |
+| `code` | 2026-11-08 first release (commit `fe906d4`), then **2026-11-16 latest code** (superset: sensor-only configs, val scripts, relaxed view-stream checks) | `WM/.acts_github` (branch `code`) |
+
+## 4. Reproducibility checks (local verification dirs)
+
+| dir | what |
+|---|---|
+| `WM/.acts_e2e/` | 11-08: code + data + ckpts re-downloaded from the Hub, eval Δ = 0.000 dB vs original, latents bit-exact, 30-step train smoke OK |
+| `WM/.acts_so_e2e/` | 11-13: same for `acts-sensoronly-ablation` (8 configs x 30-step smoke, eval Δ = 0) |
+| `WM/.acts_so_val_smoke/` | 11-16: val-inference smoke (job 892638) |
+
+## 5. Not backed up (as of 2026-12-21)
+
+* `epoch_019.pt` of `umi_sensoronly_noforce_v1` and any checkpoint of `umi_sensoronly_v1` are only on the cluster disk.
+* `vtm_cosmos/` development tree (view-only, no-wrist, no-force, custom-attention ablation runs), `vm_diffusion/`, `checkpoints/runs_mot*`.
