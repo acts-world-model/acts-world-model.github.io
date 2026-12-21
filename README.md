@@ -28,15 +28,16 @@ Sensor-only = the two per-hand view-action streams are not modelled; no-force = 
 Local runs live in `WM/vtm_cosmos/runs/<run>/` (`epoch_XXX.pt`, `last.pt`, `best.pt`, `config.yaml`, `train.log`, `metrics.jsonl`, `action_normalizer.json`).
 File index is 0-based: `epoch_014.pt` is the 15th epoch.
 
-| run | task | on the Hub | local (all epochs 000-019) |
+| run | task | on the Hub | local (epochs 000-019) |
 |---|---|---|---|
-| `nano_action_causal_umi_sensoronly_noforce_v1` (Slurm 884599, `rebuttal_2`) | motherboard | `epoch_013.pt` only (uploaded while training, 14/20) | `WM/vtm_cosmos/runs/nano_action_causal_umi_sensoronly_noforce_v1/` incl. `epoch_019.pt` (**not uploaded**) |
-| `nano_action_causal_umi_sensoronly_v1` (Slurm 869528, `rebuttal_1`) | motherboard | results only (`results/.../test_epoch_009`, `test_epoch_014`), **no checkpoint** | `WM/vtm_cosmos/runs/nano_action_causal_umi_sensoronly_v1/` incl. `epoch_019.pt` |
+| `nano_action_causal_umi_sensoronly_noforce_v1` (Slurm 884599, `rebuttal_2`) | motherboard | `epoch_009`, `epoch_013`, `epoch_019` (final; added 2026-12-21, sha256 verified) + refreshed `train.log` / `metrics.jsonl` | `WM/vtm_cosmos/runs/nano_action_causal_umi_sensoronly_noforce_v1/` |
+| `nano_action_causal_umi_sensoronly_v1` (Slurm 869528, `rebuttal_1`) | motherboard | `epoch_009`, `epoch_014`, `epoch_019` (added 2026-12-21, sha256 verified) + config / normalizer / logs; results `test_epoch_009`, `test_epoch_014` | `WM/vtm_cosmos/runs/nano_action_causal_umi_sensoronly_v1/` |
 | `nano_action_causal_pusht_v1` (parent, full model) | pushT | `epoch_014`, `epoch_015`, `epoch_019` | `WM/vtm_cosmos/runs/nano_action_causal_pusht_v1/` |
 | `nano_action_causal_rope_v1` (parent, full model) | rope | `epoch_014`, `epoch_015`, `epoch_019` | `WM/vtm_cosmos/runs/nano_action_causal_rope_v1/` |
 | `nano_action_causal_pusht_sensoronly_v1` | pushT | `epoch_009`, `epoch_014` | trained by a collaborator; only the Hub copy |
 | `nano_action_causal_rope_sensoronly_v1` | rope | `epoch_009` | trained by a collaborator; only the Hub copy |
-| tactile VAE LoRA | | `checkpoints/vae/lora_last.pt` (+ `train_config.json`) | |
+| tactile VAE LoRA (latents use `lora_last.pt`) | | `checkpoints/vae/lora_last.pt` (sha256 `8fae543f...`), `lora_best.pt`, `train_config.json`, `lora_train_list.csv` (list of the 6,628 FreeTacMan tactile videos it was trained on; the videos themselves are not stored) | `/music-shared-disk/group/ct/weihanx/wan22-vae/lora_out_refflow/`; list: `WM/data_preprocessing/freetacman_tactile_shuffled_filtered.csv` |
+| base Wan2.2 VAE | | `mirror/Wan2.2_VAE.pth` (2.8 GB, sha256 identical to upstream `Wan-AI/Wan2.2-TI2V-5B`); `download.py --what wan_vae` still fetches from upstream | `WM/.acts_so_e2e/repo/checkpoints/Wan2.2_VAE.pth` |
 
 The pushT / rope sensor-only runs (with and without force) were run and uploaded by a collaborator (`jhhj25`); part of their results sit in open
 pull requests (`refs/pr/N`) of the Hub repo and were read from there (`WM/.acts_pr3_dl/`).
@@ -79,5 +80,6 @@ Finding (matched epoch_009): force minus no-force is at most 0.6 dB everywhere, 
 
 ## 5. Not backed up (as of 2026-12-21)
 
-* `epoch_019.pt` of `umi_sensoronly_noforce_v1` and any checkpoint of `umi_sensoronly_v1` are only on the cluster disk.
+* Intermediate epochs of the motherboard sensor-only runs other than those listed in section 2.
+* The FreeTacMan tactile videos used to train the VAE LoRA (the LoRA itself is stored, so latents and decoding are reproducible, but the LoRA cannot be retrained from this repo).
 * `vtm_cosmos/` development tree (view-only, no-wrist, no-force, custom-attention ablation runs), `vm_diffusion/`, `checkpoints/runs_mot*`.
