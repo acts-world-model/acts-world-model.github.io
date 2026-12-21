@@ -36,7 +36,7 @@ File index is 0-based: `epoch_014.pt` is the 15th epoch.
 | `nano_action_causal_rope_v1` (parent, full model) | rope | `epoch_014`, `epoch_015`, `epoch_019` | `WM/vtm_cosmos/runs/nano_action_causal_rope_v1/` |
 | `nano_action_causal_pusht_sensoronly_v1` | pushT | `epoch_009`, `epoch_014` | trained by a collaborator; only the Hub copy |
 | `nano_action_causal_rope_sensoronly_v1` | rope | `epoch_009` | trained by a collaborator; only the Hub copy |
-| tactile VAE LoRA (latents use `lora_last.pt`) | | `checkpoints/vae/lora_last.pt` (sha256 `8fae543f...`), `lora_best.pt`, `train_config.json`, `lora_train_list.csv` (list of the 6,628 FreeTacMan tactile videos it was trained on; the videos themselves are not stored) | `/music-shared-disk/group/ct/weihanx/wan22-vae/lora_out_refflow/`; list: `WM/data_preprocessing/freetacman_tactile_shuffled_filtered.csv` |
+| tactile VAE LoRA (latents use `lora_last.pt`) | | `checkpoints/vae/lora_last.pt` (sha256 `8fae543f...`), `lora_best.pt`, `train_config.json`, `lora_train_list.csv` (list of the 6,628 FreeTacMan tactile videos it was trained on; the videos themselves are not stored) | `WM/third_party/wan22_vae/lora_out_refflow/` (moved there 2026-12-21); list: `WM/data_preprocessing/freetacman_tactile_shuffled_filtered.csv` |
 | base Wan2.2 VAE | | `mirror/Wan2.2_VAE.pth` (2.8 GB, sha256 identical to upstream `Wan-AI/Wan2.2-TI2V-5B`); `download.py --what wan_vae` still fetches from upstream | deleted copy; re-download from upstream or `mirror/` |
 
 The pushT / rope sensor-only runs (with and without force) were run and uploaded by a collaborator (`jhhj25`); part of their results sit in open
@@ -112,3 +112,7 @@ Also deleted earlier on 2026-12-21 (not on the Hub, not needed): the old project
 * Intermediate epochs of the motherboard sensor-only runs other than those listed in section 2.
 * The FreeTacMan tactile videos used to train the VAE LoRA (the LoRA itself is stored, so latents and decoding are reproducible, but the LoRA cannot be retrained from this repo).
 * `vtm_cosmos/` development tree (view-only, no-wrist, no-force, custom-attention ablation runs), `vm_diffusion/`, `checkpoints/runs_mot*`.
+
+## 7. `wan22-vae` removed (2026-12-21)
+
+`/group2/ct/weihanx/wan22-vae` was deleted. Its code, scripts and all five LoRA variants (`lora_out`, `lora_out_edge`, `lora_out_flow`, `lora_out_fps6`, `lora_out_refflow`; only `lora_out_refflow` is on the Hub) were moved, byte-identical (70 files, sha256 checked), to **`/group2/ct/weihanx/world_model/third_party/wan22_vae/`**; every absolute path in `vtm_cosmos/`, `vm_diffusion/` and `iclr2027/` was rewritten to it (`PYTHONPATH` in `vtm_cosmos/scripts/env.sh` too). Generated outputs were dropped: `compare_*`, `cosmos_out*`, `recon_*`, `gate_fps15`, `_contact_preview`, logs and all `*.mp4`. The release code on the `code` branch uses its own `third_party/wan22_vae` and was not touched.
