@@ -37,7 +37,7 @@ File index is 0-based: `epoch_014.pt` is the 15th epoch.
 | `nano_action_causal_pusht_sensoronly_v1` | pushT | `epoch_009`, `epoch_014` | trained by a collaborator; only the Hub copy |
 | `nano_action_causal_rope_sensoronly_v1` | rope | `epoch_009` | trained by a collaborator; only the Hub copy |
 | tactile VAE LoRA (latents use `lora_last.pt`) | | `checkpoints/vae/lora_last.pt` (sha256 `8fae543f...`), `lora_best.pt`, `train_config.json`, `lora_train_list.csv` (list of the 6,628 FreeTacMan tactile videos it was trained on; the videos themselves are not stored) | `/music-shared-disk/group/ct/weihanx/wan22-vae/lora_out_refflow/`; list: `WM/data_preprocessing/freetacman_tactile_shuffled_filtered.csv` |
-| base Wan2.2 VAE | | `mirror/Wan2.2_VAE.pth` (2.8 GB, sha256 identical to upstream `Wan-AI/Wan2.2-TI2V-5B`); `download.py --what wan_vae` still fetches from upstream | `WM/.acts_so_e2e/repo/checkpoints/Wan2.2_VAE.pth` |
+| base Wan2.2 VAE | | `mirror/Wan2.2_VAE.pth` (2.8 GB, sha256 identical to upstream `Wan-AI/Wan2.2-TI2V-5B`); `download.py --what wan_vae` still fetches from upstream | deleted copy; re-download from upstream or `mirror/` |
 
 The pushT / rope sensor-only runs (with and without force) were run and uploaded by a collaborator (`jhhj25`); part of their results sit in open
 pull requests (`refs/pr/N`) of the Hub repo and were read from there (`WM/.acts_pr3_dl/`).
@@ -70,13 +70,15 @@ Finding (matched epoch_009): force minus no-force is at most 0.6 dB everywhere, 
 | `main` | project page + this backup index | `WM/.acts_github` (branch `main`) |
 | `code` | 2026-11-08 first release (commit `fe906d4`), then **2026-11-16 latest code** (superset: sensor-only configs, val scripts, relaxed view-stream checks) | `WM/.acts_github` (branch `code`) |
 
-## 4. Reproducibility checks (local verification dirs)
+## 4. Reproducibility checks
 
-| dir | what |
+Verification copies (`.acts_e2e`, `.acts_so_e2e`, `.acts_so_pr3_eval`) were **deleted on 2026-12-21** after everything in them was uploaded to the Hub; the records are in `REPRO_CHECKS.md` on the `code` branch.
+
+| when | what |
 |---|---|
-| `WM/.acts_e2e/` | 11-08: code + data + ckpts re-downloaded from the Hub, eval Δ = 0.000 dB vs original, latents bit-exact, 30-step train smoke OK |
-| `WM/.acts_so_e2e/` | 11-13: same for `acts-sensoronly-ablation` (8 configs x 30-step smoke, eval Δ = 0) |
-| `WM/.acts_so_val_smoke/` | 11-16: val-inference smoke (job 892638) |
+| 11-08 | code + data + ckpts re-downloaded from the Hub, eval Δ = 0.000 dB vs original, latents bit-exact, 30-step train smoke OK |
+| 11-13 | same for `acts-sensoronly-ablation` (8 configs x 30-step smoke, eval Δ = 0) |
+| 11-16 | val-inference smoke (job 892638; leftover dir `WM/.acts_so_val_smoke/`, its symlinks are now dangling) |
 
 ## 5. Not backed up (as of 2026-12-21)
 
