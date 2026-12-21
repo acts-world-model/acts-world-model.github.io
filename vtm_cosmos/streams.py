@@ -67,7 +67,8 @@ def check_required(active, allowed=None) -> None:
 def normalize_active_streams(task_mode: str, streams) -> tuple[str, ...] | None:
     """Validate ``model.active_streams`` (None = every stream of the task, the historical behavior).
     A run may model a subset of streams (e.g. main view + view actions only); the main view is
-    always required, and action_full keeps both view action streams. Canonical order."""
+    always required; under action_full the two view action streams are kept as a pair (both, or
+    neither for the sensor-only ablation). Canonical order."""
     if streams is None:
         return None
     task_mode = canonical_task_mode(task_mode)
@@ -77,8 +78,11 @@ def normalize_active_streams(task_mode: str, streams) -> tuple[str, ...] | None:
         raise ValueError(f"active_streams: unknown streams {sorted(unknown)}")
     if "video" not in act:
         raise ValueError("active_streams must include 'video'")
-    if task_mode == "action_full" and not set(VIEW_ACTION_STREAMS).issubset(act):
-        raise ValueError("active_streams: action_full requires both view action streams")
+    n_view = len(act.intersection(VIEW_ACTION_STREAMS))
+    if task_mode == "action_full" and n_view == 1:
+        raise ValueError("active_streams: view action streams come as a pair (both or neither)")
+    if task_mode == "action_full" and n_view == 0 and not act.intersection(ACTION_STREAMS):
+        raise ValueError("active_streams: action_full needs sensor and/or view action streams")
     if task_mode != "action_full" and act.intersection(VIEW_ACTION_STREAMS):
         raise ValueError("active_streams: view action streams require action_full")
     return tuple(s for s in ALL_STREAMS if s in act)

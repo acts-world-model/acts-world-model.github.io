@@ -1,13 +1,4 @@
----
-license: other
-tags:
-- world-model
-- robotics
-- tactile
-- cosmos
----
-
-# ACTS world model — code
+# ACTS world model: code (branch `code`)
 
 Code for the three action-conditioned visuo-tactile world models trained on the React bimanual dataset:
 
@@ -31,13 +22,34 @@ All three use one recipe (only the data paths differ, see `configs/`):
 * **Inference**: causal autoregressive, UniPC 35 steps per latent block; long horizon = 15 chained windows (120 generated frames, 8 s),
   each window conditioned on the recorded actions and on the model's own previous output.
 
-Companion Hugging Face repos:
+### Sensor-only / no-force ablation (added 2026-11-13, code state of 2026-11-16)
+
+This branch is the **latest** version of the code that was run (superset of the 11-08 release). On top of the three runs above it adds
+the sensor-only ablation (the two view-action streams are not modelled) and the no-force variant (`sensor_actions_fps15_noforce.pt`,
+pure geometry, the `k_f·Δf·n` term removed):
+
+| config | task | what differs from its parent |
+|---|---|---|
+| `nano_action_causal_umi_sensoronly_v1` | motherboard | `model.active_streams` without `view_action_*` |
+| `nano_action_causal_umi_sensoronly_noforce_v1` | motherboard | + `data.action_file: sensor_actions_fps15_noforce.pt` (Slurm job 884599, `rebuttal_2`) |
+| `nano_action_causal_{pusht,rope}_sensoronly_v1` | pushT / rope | sensor-only, with force |
+| `nano_action_causal_{pusht,rope}_sensoronly_noforce_v1` | pushT / rope | sensor-only, no force |
+
+Code changes vs 11-08 (`vtm_cosmos/streams.py`, `model/layout.py`, `model/generator_adapter.py`): view-action streams come as a pair (both
+or neither); `action_full` only requires them when the run models them; `view_action2llm9` is frozen when they are absent (DDP unused-param
+guard). New scripts: `scripts/infer_pusht.sh`, `infer_rope.sh`, `infer_val.sh`, `todo_eval_upload.py`, `build_val_cases.py`; new eval cases
+`eval/cases/{pusht,rope}_val_cases.json` (val protocol) and `umi_sensoronly_noforce_{test_cases,reference_metrics}.json`.
+
+Where the data, checkpoints and results are stored: see the [`main` branch README](https://github.com/acts-world-model/acts-world-model.github.io/blob/main/README.md) (backup index).
+
+Companion repos (Hugging Face):
 
 | what | repo |
 |---|---|
-| this code | `WitneyWW/acts-world-model` (also on GitHub: `acts-world-model/acts-world-model.github.io`, branch `code`) |
+| code + data + checkpoints + results of the sensor-only ablation (self-contained, includes this code) | model `WitneyWW/acts-sensoronly-ablation` |
+| first code release (the three runs above) | `WitneyWW/acts-world-model` (private) |
 | preprocessed latents + actions, raw inputs, splits | dataset `WitneyWW/vtm-cosmos-data` |
-| trained checkpoints (+ tactile VAE LoRA) | model `WitneyWW/vtm-cosmos-nano-ckpts` |
+| trained checkpoints (+ tactile VAE LoRA) of the three runs | model `WitneyWW/vtm-cosmos-nano-ckpts` |
 | base model | `nvidia/Cosmos3-Nano` |
 | VAE | `Wan-AI/Wan2.2-TI2V-5B` (`Wan2.2_VAE.pth`) |
 
@@ -78,7 +90,7 @@ third_party/cosmos-framework/   (created by setup_env.sh; NVIDIA/cosmos-framewor
 Tested on Linux, NVIDIA H100 80 GB, driver with CUDA 12.8 support, conda.
 
 ```bash
-git clone https://huggingface.co/WitneyWW/acts-world-model     # or the GitHub `code` branch
+git clone -b code https://github.com/acts-world-model/acts-world-model.github.io.git acts-world-model
 cd acts-world-model
 bash scripts/setup_env.sh          # creates conda env `acts_wm` (override: ENV_NAME=..., CONDA_ROOT=...)
                                    # and clones NVIDIA/cosmos-framework @ 3f94d25 into third_party/

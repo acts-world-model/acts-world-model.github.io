@@ -3,10 +3,12 @@ GT/prediction videos for the five image streams.
 
     python eval/run_test_case.py --task rope --case 0            # one case
     python eval/run_test_case.py --task rope --case all          # every case, sequentially
+    python eval/run_test_case.py --task rope --case all --ckpt runs/nano_action_causal_rope_sensoronly_v1/epoch_019.pt
+    python eval/run_test_case.py --task rope --split val --case all --ckpt checkpoints/nano_action_causal_rope_v1/epoch_014.pt
 
-The case list (episode, dataset index, contact class) is eval/cases/<task>_test_cases.json; it is the
-exact set used for the epoch-019 test numbers. Outputs go to
-$ACTS_RUNS_ROOT/<run_name>/test_epoch_019/<output_subdir>/ (window_eval.json, reference_rollout.json,
+The case list (episode, dataset index, contact class) is eval/cases/<task>_<split>_cases.json (split = test, the
+exact set used for the reference test numbers, or val for pushT / rope, built by scripts/build_val_cases.py).
+Outputs go to $ACTS_RUNS_ROOT/<ckpt run dir>/<split>_<ckpt stem>/<output_subdir>/ (window_eval.json, reference_rollout.json,
 strip PNGs, short_gt_pred.mp4, long_gt_pred.mp4). Summarise with eval/summarize.py.
 Needs env.sh sourced (ACTS_DATA_ROOT, ACTS_CKPT_ROOT, VTM_SOURCE_VIDEO_ROOT)."""
 from __future__ import annotations
@@ -24,7 +26,23 @@ from PIL import Image, ImageDraw
 
 REPO = Path(__file__).resolve().parents[1]
 STREAMS = ["video", "wrist_left", "wrist_right", "tactile_left", "tactile_right"]
-TREES = {"umi_all": "mixed_mb", "rope": "mixed_rope", "pusht": "mixed_pushT"}
+TASKS = sorted(f.name[:-len("_test_cases.json")] for f in (REPO / "eval" / "cases").glob("*_test_cases.json"))
+# data tree from the split file of the case manifest
+TREE_OF_SPLIT = {"mixed_mb_wrist_holdout": "mixed_mb", "mixed_rope_wrist_holdout": "mixed_rope",
+                 "mixed_pusht_wrist_holdout": "mixed_pushT"}
+
+
+def default_out_root(ckpt: Path, split: str = "test") -> Path:
+    """$ACTS_RUNS_ROOT/<run dir of the ckpt>/<split>_<ckpt stem>, e.g. .../nano_action_causal_rope_v1/val_epoch_014"""
+    runs = Path(os.environ.get("ACTS_RUNS_ROOT", REPO / "runs"))
+    return runs / ckpt.absolute().parent.name / f"{split}_{ckpt.stem}"
+
+
+def case_file(task: str, split: str) -> Path:
+    f = REPO / "eval" / "cases" / f"{task}_{split}_cases.json"
+    if not f.is_file():
+        raise SystemExit(f"no {split} cases for task {task}: {f}")
+    return f
 
 
 def env(name: str) -> str:
@@ -43,7 +61,7 @@ def run_case(man: dict, case: dict, ckpt: Path, out_root: Path, steps: int, skip
     (out / "case.json").write_text(json.dumps(case, indent=2))
     print("[case]", json.dumps({k: case[k] for k in ("task", "episode", "category", "index", "t_start", "rollout_windows")}), flush=True)
     data, ckroot = env("ACTS_DATA_ROOT"), env("ACTS_CKPT_ROOT")
-    tree = TREES[man["task"]]
+    tree = TREE_OF_SPLIT[Path(man["split_file"]).stem]
     overrides = [
         f"data.latent_root={data}/{tree}_latents",
         f"data.action_root={data}/{tree}_actions",
@@ -100,21 +118,23 @@ def run_case(man: dict, case: dict, ckpt: Path, out_root: Path, steps: int, skip
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", required=True, choices=sorted(TREES))
+    ap.add_argument("--task", required=True, choices=TASKS, help="case set (eval/cases/<task>_<split>_cases.json)")
+    ap.add_argument("--split", default="test", choices=["test", "val"],
+                    help="test (default) or val (pushT / rope only: eval/cases/<task>_val_cases.json)")
     ap.add_argument("--case", required=True, help="case number, comma list, or 'all'")
-    ap.add_argument("--ckpt", default=None, help="default: $ACTS_CKPT_ROOT/<run_name>/epoch_019.pt")
-    ap.add_argument("--out-root", default=None, help="default: $ACTS_RUNS_ROOT/<run_name>/test_epoch_019")
+    ap.add_argument("--ckpt", default=None, help="default: $ACTS_CKPT_ROOT/<manifest checkpoint>; pass a TODO-run ckpt to evaluate it on the same cases")
+    ap.add_argument("--out-root", default=None, help="default: $ACTS_RUNS_ROOT/<ckpt run dir>/<split>_<ckpt stem>")
     ap.add_argument("--steps", type=int, default=None, help="UniPC steps per latent block (default 35 = paper)")
     ap.add_argument("--short-only", action="store_true", help="skip the 15-window rollout (~10x faster)")
     ap.add_argument("--redo", action="store_true", help="re-run cases that already have complete.json")
     a = ap.parse_args()
 
-    man = json.loads((REPO / "eval" / "cases" / f"{a.task}_test_cases.json").read_text())
+    man = json.loads(case_file(a.task, a.split).read_text())
+    assert man["split"] == a.split, (man["split"], a.split)
     ckpt = Path(a.ckpt or Path(env("ACTS_CKPT_ROOT")) / man["checkpoint"])
     if not ckpt.is_file():
         raise SystemExit(f"checkpoint not found: {ckpt} (python scripts/download.py --what ckpts)")
-    runs = Path(os.environ.get("ACTS_RUNS_ROOT", REPO / "runs"))
-    out_root = Path(a.out_root or runs / man["run_name"] / "test_epoch_019")
+    out_root = Path(a.out_root) if a.out_root else default_out_root(ckpt, a.split)
     out_root.mkdir(parents=True, exist_ok=True)
     ids = range(len(man["cases"])) if a.case == "all" else [int(x) for x in a.case.split(",")]
     steps = a.steps or man.get("denoising_steps_per_latent_block", 35)

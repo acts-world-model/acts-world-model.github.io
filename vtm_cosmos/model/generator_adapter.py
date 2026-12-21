@@ -151,6 +151,8 @@ class CosmosGeneratorAdapter(nn.Module):
         if not any(self.cfg.models(s) for s in ACTION_STREAMS):
             self.action2llm9.requires_grad_(False)
             self.llm2action9.requires_grad_(False)
+        if self.view_action2llm9 is not None and not any(self.cfg.models(s) for s in VIEW_ACTION_STREAMS):
+            self.view_action2llm9.requires_grad_(False)
         self.stream_embed.requires_grad_(True)
         for p in self.net.time_embedder.parameters():
             p.requires_grad_(self.cfg.train_time_embedder)

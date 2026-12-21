@@ -1,16 +1,25 @@
-"""Download everything needed to run the three released models on a new machine.
+"""Download the data / checkpoints of this repo (and the two public base models) on a new machine.
 
-    python scripts/download.py --what all                       # ~200 GB, everything
-    python scripts/download.py --what data ckpts nano wan_vae --tasks rope   # one task, no raw
+    python scripts/download.py --what all                                    # everything, ~175 GB
+    python scripts/download.py --what data raw ckpts nano wan_vae --tasks pusht --splits test   # pushT test eval only
+
+Everything except the base models lives in THIS Hugging Face repo (REPO_ID below), under
+  data/mixed_<tree>_latents/{tac,visual,wrist}/<episode>.pt   Wan2.2 VAE latents (5 image streams)
+  data/mixed_<tree>_actions/<episode>/{sensor_actions_with_dforce_fps15.pt, sensor_actions_fps15_noforce.pt,
+                                       view_actions_fps15.pt}
+  data/raw/videos/<episode>/<stream>.mp4, data/raw/parquet/<episode>.parquet, data/raw/episodes.json
+  checkpoints/vae/lora_last.pt                               tactile LoRA of the Wan2.2 VAE (decode / metrics)
+  checkpoints/nano_action_causal_*_v1/epoch_XXX.pt           trained LoRA checkpoints
+Files land at <repo>/data/... and <repo>/checkpoints/..., which are the env.sh defaults of ACTS_DATA_ROOT /
+ACTS_CKPT_ROOT. (If you point those variables elsewhere, pass --local-dir so that <local-dir>/data == ACTS_DATA_ROOT.)
 
 --what (any subset):
-  data     preprocessed latents + actions   WitneyWW/vtm-cosmos-data :: mixed_<tree>_{latents,actions}/
-  raw      5-stream mp4 + parquet inputs    WitneyWW/vtm-cosmos-data :: raw/  (needed for eval video
-           decoding -- the VAE anchor frame is re-read from the mp4 -- and for re-running preprocessing)
-  ckpts    epoch_019 LoRA ckpt per task + tactile VAE LoRA   WitneyWW/vtm-cosmos-nano-ckpts
-  nano     base model                        nvidia/Cosmos3-Nano (transformer/ + json, ~29 GB)
-  wan_vae  Wan2.2 VAE                        Wan-AI/Wan2.2-TI2V-5B :: Wan2.2_VAE.pth (2.8 GB)
-Destinations: $ACTS_DATA_ROOT and $ACTS_CKPT_ROOT (source env.sh first). Token: $HF_TOKEN or `hf auth login`.
+  data     preprocessed latents + actions of the split episodes
+  raw      5-stream mp4 + parquet (needed for eval decoding: the VAE anchor frame is re-read from the mp4)
+  ckpts    tactile VAE LoRA + the trained checkpoints of the runs of --tasks
+  nano     nvidia/Cosmos3-Nano (transformer/ + json, ~29 GB)     -> checkpoints/Cosmos3-Nano
+  wan_vae  Wan-AI/Wan2.2-TI2V-5B :: Wan2.2_VAE.pth (2.8 GB)        -> checkpoints/Wan2.2_VAE.pth
+Token: $HF_TOKEN or `hf auth login` (the repo is private).
 """
 from __future__ import annotations
 
@@ -21,59 +30,62 @@ from pathlib import Path
 
 from huggingface_hub import hf_hub_download, snapshot_download
 
-DATA_REPO = "WitneyWW/vtm-cosmos-data"
-CKPT_REPO = "WitneyWW/vtm-cosmos-nano-ckpts"
-TREES = {"umi_all": ("mixed_mb", "mixed_mb_wrist_holdout"),
-         "rope": ("mixed_rope", "mixed_rope_wrist_holdout"),
-         "pusht": ("mixed_pushT", "mixed_pusht_wrist_holdout")}
+REPO_ID = os.environ.get("ACTS_HF_REPO", "WitneyWW/acts-sensoronly-ablation")
 REPO = Path(__file__).resolve().parents[1]
+# task -> (data tree, split file, released runs whose checkpoints live in this repo)
+TASKS = {
+    "mb": ("mixed_mb", "mixed_mb_wrist_holdout", ["nano_action_causal_umi_sensoronly_noforce_v1"]),
+    "pusht": ("mixed_pushT", "mixed_pusht_wrist_holdout", ["nano_action_causal_pusht_v1"]),
+    "rope": ("mixed_rope", "mixed_rope_wrist_holdout", ["nano_action_causal_rope_v1"]),
+}
+ACTION_FILES = ["sensor_actions_with_dforce_fps15.pt", "sensor_actions_fps15_noforce.pt", "view_actions_fps15.pt"]
 
 
 def split_episodes(task: str, parts: list[str]) -> list[str]:
-    s = json.loads((REPO / "splits" / f"{TREES[task][1]}.json").read_text())
+    s = json.loads((REPO / "splits" / f"{TASKS[task][1]}.json").read_text())
     return [Path(e).stem for p in parts for e in s[p]]
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--what", nargs="+", default=["all"],
-                    choices=["all", "data", "raw", "ckpts", "nano", "wan_vae"])
-    ap.add_argument("--tasks", nargs="+", default=list(TREES), choices=list(TREES))
+    ap.add_argument("--what", nargs="+", default=["all"], choices=["all", "data", "raw", "ckpts", "nano", "wan_vae"])
+    ap.add_argument("--tasks", nargs="+", default=list(TASKS), choices=list(TASKS))
     ap.add_argument("--splits", nargs="+", default=["train", "val", "test"], choices=["train", "val", "test"],
                     help="restrict data/raw to these split parts (e.g. --splits test for eval only)")
-    ap.add_argument("--data-root", default=os.environ.get("ACTS_DATA_ROOT", str(REPO / "data")))
-    ap.add_argument("--ckpt-root", default=os.environ.get("ACTS_CKPT_ROOT", str(REPO / "checkpoints")))
+    ap.add_argument("--local-dir", default=str(REPO), help="files go to <local-dir>/data and <local-dir>/checkpoints")
     ap.add_argument("--workers", type=int, default=8)
     a = ap.parse_args()
     what = {"data", "raw", "ckpts", "nano", "wan_vae"} if "all" in a.what else set(a.what)
-    data, ck = Path(a.data_root), Path(a.ckpt_root)
+    root = Path(a.local_dir)
+    for var, sub in (("ACTS_DATA_ROOT", "data"), ("ACTS_CKPT_ROOT", "checkpoints")):
+        v = os.environ.get(var)
+        if v and Path(v).resolve() != (root / sub).resolve():
+            print(f"[warn] ${var}={v} but files go to {root / sub} (use --local-dir)")
 
+    pats = []
     if what & {"data", "raw"}:
-        pats = []
         for t in a.tasks:
-            tree = TREES[t][0]
-            eps = split_episodes(t, a.splits)
-            if "data" in what:
-                for e in eps:
-                    pats += [f"{tree}_latents/{sub}/{e}.pt" for sub in ("tac", "visual", "wrist")]
-                    pats.append(f"{tree}_actions/{e}/*")
-            if "raw" in what:
-                for e in eps:
-                    pats += [f"raw/videos/{e}/*", f"raw/parquet/{e}.parquet"]
-        pats += ["splits/*", "raw/episodes.json"]
-        print(f"[data] {len(pats)} patterns -> {data}")
-        snapshot_download(DATA_REPO, repo_type="dataset", local_dir=data, allow_patterns=pats, max_workers=a.workers)
+            tree = TASKS[t][0]
+            for e in split_episodes(t, a.splits):
+                if "data" in what:
+                    pats += [f"data/{tree}_latents/{sub}/{e}.pt" for sub in ("tac", "visual", "wrist")]
+                    pats += [f"data/{tree}_actions/{e}/{f}" for f in ACTION_FILES]
+                if "raw" in what:
+                    pats += [f"data/raw/videos/{e}/*", f"data/raw/parquet/{e}.parquet"]
+        pats.append("data/raw/episodes.json")
     if "ckpts" in what:
-        pats = ["vae/*"] + [f"nano_action_causal_{t}_v1/*" for t in a.tasks]
-        print(f"[ckpts] {pats} -> {ck}")
-        snapshot_download(CKPT_REPO, local_dir=ck, allow_patterns=pats, max_workers=a.workers)
+        pats.append("checkpoints/vae/*")
+        pats += [f"checkpoints/{run}/*" for t in a.tasks for run in TASKS[t][2]]
+    if pats:
+        print(f"[{REPO_ID}] {len(pats)} patterns -> {root}")
+        snapshot_download(REPO_ID, local_dir=root, allow_patterns=pats, max_workers=a.workers)
     if "nano" in what:
-        print(f"[nano] nvidia/Cosmos3-Nano -> {ck / 'Cosmos3-Nano'}")
-        snapshot_download("nvidia/Cosmos3-Nano", local_dir=ck / "Cosmos3-Nano",
+        print(f"[nano] nvidia/Cosmos3-Nano -> {root / 'checkpoints/Cosmos3-Nano'}")
+        snapshot_download("nvidia/Cosmos3-Nano", local_dir=root / "checkpoints" / "Cosmos3-Nano",
                           allow_patterns=["*.json", "transformer/*", "*.md"], max_workers=a.workers)
     if "wan_vae" in what:
-        print(f"[wan_vae] Wan-AI/Wan2.2-TI2V-5B/Wan2.2_VAE.pth -> {ck}")
-        hf_hub_download("Wan-AI/Wan2.2-TI2V-5B", "Wan2.2_VAE.pth", local_dir=ck)
+        print(f"[wan_vae] Wan-AI/Wan2.2-TI2V-5B/Wan2.2_VAE.pth -> {root / 'checkpoints'}")
+        hf_hub_download("Wan-AI/Wan2.2-TI2V-5B", "Wan2.2_VAE.pth", local_dir=root / "checkpoints")
     print("done")
 
 

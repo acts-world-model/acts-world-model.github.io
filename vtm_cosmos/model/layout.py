@@ -169,7 +169,9 @@ def build_layout(cfg: LayoutConfig, batch_size: int, align: int = 1, active=None
     active = tuple(s for s in ALL_STREAMS if s in set(active))  # canonical order
     if allowed is not None and not set(active).issubset(allowed):
         raise ValueError(f"streams {sorted(set(active) - set(allowed))} are not modeled by this run (active_streams)")
-    if cfg.task_mode == "action_full" and not set(VIEW_ACTION_STREAMS).issubset(active):
+    # view actions are required unless this run deliberately leaves them out (sensor-only ablation)
+    view_modeled = allowed is None or set(VIEW_ACTION_STREAMS).issubset(allowed)
+    if cfg.task_mode == "action_full" and view_modeled and not set(VIEW_ACTION_STREAMS).issubset(active):
         raise ValueError("action_full requires both view action streams")
     if cfg.task_mode != "action_full" and set(active).intersection(VIEW_ACTION_STREAMS):
         raise ValueError("view action streams require action_full")

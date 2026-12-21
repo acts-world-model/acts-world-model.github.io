@@ -2,6 +2,8 @@
 paired against the reference numbers shipped in eval/cases/<task>_reference_metrics.json.
 
     python eval/summarize.py --task rope [--root DIR] [--reference]
+    python eval/summarize.py --task rope --split val --root runs/<run>/val_epoch_014 \
+        --ref-root runs/nano_action_causal_rope_v1/val_epoch_014        # paired vs another run on the same val cases
 
 short = 8 observed -> 8 predicted frames (metrics on the 8 predicted frames);
 long  = mean over the 15 autoregressive windows (120 generated frames).
@@ -49,27 +51,43 @@ def table(res: dict, hz: str, title: str) -> list[str]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", required=True, choices=["umi_all", "rope", "pusht"])
-    ap.add_argument("--root", default=None, help="default: $ACTS_RUNS_ROOT/<run_name>/test_epoch_019")
-    ap.add_argument("--reference", action="store_true", help="also print paired deltas vs the shipped reference metrics")
+    tasks = sorted(f.name[:-len("_test_cases.json")] for f in (REPO / "eval" / "cases").glob("*_test_cases.json"))
+    ap.add_argument("--task", required=True, choices=tasks)
+    ap.add_argument("--root", default=None, help="default: $ACTS_RUNS_ROOT/<run_name>/test_<ckpt stem of the manifest>")
+    ap.add_argument("--split", default="test", choices=["test", "val"])
+    ap.add_argument("--reference", action="store_true",
+                    help="also print paired deltas vs the shipped reference metrics (test split only)")
+    ap.add_argument("--ref-root", default=None,
+                    help="also print paired deltas vs another result dir on the same cases (e.g. the parent run's "
+                         "val_epoch_014); use this for the val split")
     a = ap.parse_args()
-    man = json.loads((REPO / "eval" / "cases" / f"{a.task}_test_cases.json").read_text())
+    man = json.loads((REPO / "eval" / "cases" / f"{a.task}_{a.split}_cases.json").read_text())
     runs = Path(os.environ.get("ACTS_RUNS_ROOT", REPO / "runs"))
-    root = Path(a.root or runs / man["run_name"] / "test_epoch_019")
+    root = Path(a.root or runs / man["run_name"] / f"{a.split}_{Path(man['checkpoint']).stem}")
     res = load(root, man)
-    print(f"# {man['run_name']} epoch 019 test ({len(res)}/{len(man['cases'])} cases complete) -- {root}\n")
+    print(f"# {root.parent.name} {root.name} ({len(res)}/{len(man['cases'])} cases complete) -- {root}\n")
     print("\n".join(table(res, "short", "short horizon: 8 -> 8 frames")))
     print("\n".join(table(res, "long_mean", "long horizon: mean over 15 chained windows")))
+    refs = []
     if a.reference:
-        ref = {r["output_subdir"]: r for r in json.loads(
-            (REPO / "eval" / "cases" / f"{a.task}_reference_metrics.json").read_text())["cases"]}
-        print("### paired difference vs reference (this run − reference), PSNR dB\n")
+        if a.split != "test":
+            raise SystemExit("--reference is the shipped TEST reference; for val use --ref-root")
+        ref_file = REPO / "eval" / "cases" / f"{a.task}_reference_metrics.json"
+        if not ref_file.is_file():
+            raise SystemExit(f"no reference metrics for {a.task}: {ref_file}")
+        refs.append(("reference", {r["output_subdir"]: r for r in json.loads(ref_file.read_text())["cases"]}))
+    if a.ref_root:
+        rr = Path(a.ref_root)
+        refs.append((f"{rr.parent.name}/{rr.name}", load(rr, man)))
+    for name, ref in refs:
+        print(f"### paired difference vs {name} (this run − {name}), PSNR dB, n = {len(ref)} reference cases\n")
         print("| horizon | stream | n | mean Δ | max |Δ| |\n|---|---|---:|---:|---:|")
         for hz in ("short", "long_mean"):
             for s in STREAMS:
                 d = [res[k][hz][s]["psnr"] - ref[k][hz][s]["psnr"] for k in res if hz in res[k] and hz in ref.get(k, {})]
                 if d:
                     print(f"| {hz} | {s} | {len(d)} | {mean(d):+.3f} | {max(abs(x) for x in d):.3f} |")
+        print()
 
 
 if __name__ == "__main__":
