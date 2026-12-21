@@ -105,6 +105,8 @@ Checkpoints deleted from `WM/vtm_cosmos/runs/` and where to get them (Hub repo /
 | `nano_action_causal_umi_sensoronly_noforce_v1` | `epoch_009.pt`, `epoch_013.pt`, `epoch_019.pt` | `WitneyWW/acts-sensoronly-ablation` | `checkpoints/nano_action_causal_umi_sensoronly_noforce_v1/<file>` |
 | `nano_action_causal_umi_sensoronly_v1` | `epoch_009.pt`, `epoch_014.pt`, `epoch_019.pt` | `WitneyWW/acts-sensoronly-ablation` | `checkpoints/nano_action_causal_umi_sensoronly_v1/<file>` |
 
+Second pass (2026-12-21): files whose **content** (sha256) equals a file in `WitneyWW/vtm-cosmos-data`, regardless of local name, were deleted from `WM/model_v3_latents/` (243 files, 75.7 GB; 6 not on the Hub kept), `WM/mode1_v2_video_latents_wan2.2_fps15/` (64 files, 28.5 GB) and `WM/mode1_v2_video_latents_wan2.2_fps15_val0909/` (9 files, 4.7 GB). These were the symlink targets of `WM/mixed_mb_latents/{tac,visual,wrist}/`, whose (now dangling) symlinks were removed. Restore the motherboard latents as real files with `snapshot_download("WitneyWW/vtm-cosmos-data", repo_type="dataset", local_dir=WM, allow_patterns=["mixed_mb_latents/**"])`. `WM/mode1_v2_videos/` (96 GB of source mp4, not byte-identical to anything on the Hub) was kept.
+
 Also deleted earlier on 2026-12-21 (not on the Hub, not needed): the old project copy `visual-wrist-tactile-cosmos` (superseded by `world_model/vtm_cosmos`), the plain clone `Wan2.2`, and the verification copies `.acts_e2e`, `.acts_so_e2e`, `.acts_so_pr3_eval`. The staging symlinks in `WM/acts_sensoronly_release/{data,checkpoints}` now dangle; the release itself lives on the Hub and in the `code` branch.
 
 ## 6. Not backed up (as of 2026-12-21)
