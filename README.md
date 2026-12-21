@@ -19,6 +19,10 @@ The project page itself (`index.html`, `static/`) is served by GitHub Pages from
 Earlier (not November, listed for completeness): `WitneyWW/vtm-cosmos-nano-ckpts` (model, 09-22: `custom_v1` ep010, `rope_v1`/`pusht_v1`/`umi_all_v1` ep019),
 Spaces `acts-causal-rollouts` (09-18) and `acts-short-horizon` (09-25).
 
+### Paper checkpoints (added 2026-12-21)
+
+Everything the paper (arXiv PDF in `static/paper/`) reports on the ACTS side is on the Hub in [`WitneyWW/vtm-cosmos-nano-ckpts`](https://huggingface.co/WitneyWW/vtm-cosmos-nano-ckpts): the three final 20-epoch models (`nano_action_causal_{umi_all,pusht,rope}_v1/epoch_019.pt`, Tab. 1-3) and the six 10-epoch models of the force-informed action ablation (Appendix H, Tab. 6): `nano_action_causal_{umi_all,pusht,rope}_v1/epoch_009.pt` (with force) and `nano_action_causal_{umi_all,pusht,rope}_noforce_v1/epoch_009.pt` (pose-only); sha256 verified. Local runs: `WM/vtm_cosmos/runs/<run>/` (kept: `epoch_009.pt`, config, logs, `contact_epoch_009_test` / `contact_epoch_019_test` eval outputs).
+
 ## 2. `WitneyWW/acts-sensoronly-ablation`: contents and local save paths
 
 Sensor-only = the two per-hand view-action streams are not modelled; no-force = `sensor_actions_fps15_noforce.pt` (the `k_f·Δf·n` term removed).
