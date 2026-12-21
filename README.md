@@ -80,7 +80,34 @@ Verification copies (`.acts_e2e`, `.acts_so_e2e`, `.acts_so_pr3_eval`) were **de
 | 11-13 | same for `acts-sensoronly-ablation` (8 configs x 30-step smoke, eval Δ = 0) |
 | 11-16 | val-inference smoke (job 892638; leftover dir `WM/.acts_so_val_smoke/`, its symlinks are now dangling) |
 
-## 5. Not backed up (as of 2026-12-21)
+## 5. Local copies deleted on 2026-12-21 (restore from Hugging Face)
+
+The cluster disk was 100 % full, so every local file that is byte-identical to a Hub file was deleted (5,162 files, 202 GB; each file verified by size + sha256 / git blob hash against the Hub before deletion). Files that are **not** on the Hub, or whose size differs, were kept. Restoring into the same path heals all symlinks that point into these trees. `WM = /group2/ct/weihanx/world_model`.
+
+| local path (under `WM/`) | deleted | restore from | command (`huggingface_hub`) |
+|---|---|---|---|
+| `React/` | 3,681 files, 66.3 GB (kept: 4,055 local-only files, 230 files whose size differs from the Hub revision) | dataset [`yxma/React`](https://huggingface.co/datasets/yxma/React) | `snapshot_download("yxma/React", repo_type="dataset", local_dir=WM+"/React")`; pass `allow_patterns=["old_data/**"]` in a second call, a plain snapshot skips `old_data/` |
+| `mixed_pushT_latents/`, `mixed_rope_latents/` (+ `mixed_{mb,pushT,rope}_actions/`) | 416 latent files, 77.8 GB; 1,004 action files, 0.3 GB | dataset [`WitneyWW/vtm-cosmos-data`](https://huggingface.co/datasets/WitneyWW/vtm-cosmos-data) | `snapshot_download("WitneyWW/vtm-cosmos-data", repo_type="dataset", local_dir=WM, allow_patterns=["mixed_pushT_*/**", "mixed_rope_*/**", "mixed_mb_actions/**"])` (`mixed_mb_latents/` is only symlinks to `mode1_v2_video_latents_wan2.2_fps15`, untouched) |
+| `checkpoints/pretrained/Wan2.2-TI2V-5B/` | 5 files, 20 GB | model `Wan-AI/Wan2.2-TI2V-5B` | `snapshot_download("Wan-AI/Wan2.2-TI2V-5B", local_dir=WM+"/checkpoints/pretrained/Wan2.2-TI2V-5B")` |
+| `checkpoints/hf/Cosmos3-Nano/` | 42 files, 30.4 GB | model `nvidia/Cosmos3-Nano` | `snapshot_download("nvidia/Cosmos3-Nano", local_dir=WM+"/checkpoints/hf/Cosmos3-Nano")` |
+| `vtm_cosmos/runs/<run>/<file>.pt` (14 files, 7.6 GB) | see below | see below | download the file, then move it to `WM/vtm_cosmos/runs/<run>/` |
+
+Checkpoints deleted from `WM/vtm_cosmos/runs/` and where to get them (Hub repo / path):
+
+| run | file | Hub repo | path in repo |
+|---|---|---|---|
+| `nano_action_causal_custom_v1` | `epoch_010.pt` | `WitneyWW/vtm-cosmos-nano-ckpts` | `nano_action_causal_custom_v1/epoch_010.pt` |
+| `nano_action_causal_umi_all_v1` | `epoch_019.pt` | `WitneyWW/vtm-cosmos-nano-ckpts` | `nano_action_causal_umi_all_v1/epoch_019.pt` |
+| `nano_action_causal_pusht_v1` | `epoch_019.pt` | `WitneyWW/vtm-cosmos-nano-ckpts` | `nano_action_causal_pusht_v1/epoch_019.pt` |
+| `nano_action_causal_rope_v1` | `epoch_019.pt` | `WitneyWW/vtm-cosmos-nano-ckpts` | `nano_action_causal_rope_v1/epoch_019.pt` |
+| `nano_action_causal_pusht_v1` | `epoch_014.pt`, `epoch_015.pt` | `WitneyWW/acts-sensoronly-ablation` | `checkpoints/nano_action_causal_pusht_v1/<file>` |
+| `nano_action_causal_rope_v1` | `epoch_014.pt`, `epoch_015.pt` | `WitneyWW/acts-sensoronly-ablation` | `checkpoints/nano_action_causal_rope_v1/<file>` |
+| `nano_action_causal_umi_sensoronly_noforce_v1` | `epoch_009.pt`, `epoch_013.pt`, `epoch_019.pt` | `WitneyWW/acts-sensoronly-ablation` | `checkpoints/nano_action_causal_umi_sensoronly_noforce_v1/<file>` |
+| `nano_action_causal_umi_sensoronly_v1` | `epoch_009.pt`, `epoch_014.pt`, `epoch_019.pt` | `WitneyWW/acts-sensoronly-ablation` | `checkpoints/nano_action_causal_umi_sensoronly_v1/<file>` |
+
+Also deleted earlier on 2026-12-21 (not on the Hub, not needed): the old project copy `visual-wrist-tactile-cosmos` (superseded by `world_model/vtm_cosmos`), the plain clone `Wan2.2`, and the verification copies `.acts_e2e`, `.acts_so_e2e`, `.acts_so_pr3_eval`. The staging symlinks in `WM/acts_sensoronly_release/{data,checkpoints}` now dangle; the release itself lives on the Hub and in the `code` branch.
+
+## 6. Not backed up (as of 2026-12-21)
 
 * Intermediate epochs of the motherboard sensor-only runs other than those listed in section 2.
 * The FreeTacMan tactile videos used to train the VAE LoRA (the LoRA itself is stored, so latents and decoding are reproducible, but the LoRA cannot be retrained from this repo).
