@@ -115,6 +115,26 @@ Third pass (2026-12-21, 481 GB, everything not reported in the paper): from `WM/
 
 Also deleted earlier on 2026-12-21 (not on the Hub, not needed): the old project copy `visual-wrist-tactile-cosmos` (superseded by `world_model/vtm_cosmos`), the plain clone `Wan2.2`, and the verification copies `.acts_e2e`, `.acts_so_e2e`, `.acts_so_pr3_eval`. The staging symlinks in `WM/acts_sensoronly_release/{data,checkpoints}` now dangle; the release itself lives on the Hub and in the `code` branch.
 
+### Fourth pass (2026-12-22, about 250 GB)
+
+`WM` = `/group2/ct/weihanx/world_model`. Backed up first, sha256 verified, then deleted locally:
+
+| Deleted local path | Restore from |
+|---|---|
+| `WM/contactworld_data/react_{mb,pusht,rope}/{train,val,test}.zarr` (137 GB) | dataset `WitneyWW/vtm-cosmos-data`, `baseline/contactworld/` (`cat <name>.zarr.tar.part* \| tar -xf -`) |
+| `WM/vtm_cosmos/runs/nano_action_causal_{umi_all,pusht,rope}{,_noforce}_v1/{best,last,epoch_009}.pt` | model `WitneyWW/vtm-cosmos-nano-ckpts`, `<run>/` |
+| `WM/data/{motherboard,pushT}/{depth,videos,reference,latency_check,latency_clips}` (only files on the Hub) | dataset `yxma/React`, `old_data/{motherboard,pushT}/` |
+| `WM/data/{motherboard_v3,pushT_v3}/calibration` (3 files each) | model `WitneyWW/acts-sensoronly-ablation`, `preprocessing/data/` |
+| `WM/data/validation/{actions,meta}` (matching files) | dataset `WitneyWW/vtm-cosmos-data`, `mixed_mb_actions/motherboard_0909_episode_00{0,1,2}/` and `raw/parquet/` |
+
+Also uploaded:
+
+* The nine final ContactWorld baseline checkpoints (step 100000): dataset `WitneyWW/vtm-cosmos-data`, `baseline/contactworld_ckpts/<task>/...`. The local copies of these nine are kept; the intermediate steps and `last.ckpt` were deleted without backup.
+* A code snapshot (`vtm_cosmos`, `vm_diffusion` without `legacy/`, `iclr2027`, `contactworld_baseline`, `vae` and others): private model repo `WitneyWW/acts-world-model`, `code_snapshot/world_model_code_snapshot_20261221.tar.gz`.
+* Contact-window evaluation metadata and predicted latents (`contact_epoch_*_test`): `WitneyWW/vtm-cosmos-nano-ckpts`, `<run>/`. The png/mp4 files of these folders (45 GB) are **not** confirmed to be on the Hub, although the upload commit message says so. They are kept locally.
+
+Deleted without backup (not used by the final training): `contactworld_data/sim` (upstream ContactWorld data), smoke checkpoints and logs in `vm_diffusion/legacy/{.smoke_flowaux,_probe,slurm-logs}`, `vm_diffusion/slurm-logs`, `iclr2027/eval_0909/_work_strips`, `.checkpoints/imagebind_huge.pth` (public), `cfm/pretrained_models`, the built pages in `checkpoints/hf_spaces/`, and the smoke, external and web-page folders in `vtm_cosmos/runs/`.
+
 ## 5b. ContactWorld baseline data (backed up 2026-12-21)
 
 The training data of the paper's ContactWorld baseline (`WM/contactworld_data/react_{mb,pusht,rope}/{train,val,test}.zarr`, 137 GB) is on the Hub in dataset [`WitneyWW/vtm-cosmos-data`](https://huggingface.co/datasets/WitneyWW/vtm-cosmos-data) under **`baseline/contactworld/`**, as 14 tar parts of at most 20 GB (`react_<task>_<split>.zarr.tar.part00, 01, ...`; sha256 verified; zarr has 177k small files, so it is tarred). Restore: `cat react_mb_train.zarr.tar.part* | tar -x -C WM/contactworld_data/react_mb`. The local copy was kept. The released ContactWorld simulation data (`WM/contactworld_data/sim/`, 16 GB, upstream) is not on the Hub.
