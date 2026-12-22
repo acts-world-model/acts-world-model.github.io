@@ -129,9 +129,9 @@ Also deleted earlier on 2026-12-21 (not on the Hub, not needed): the old project
 
 Also uploaded:
 
-* The nine final ContactWorld baseline checkpoints (step 100000): dataset `WitneyWW/vtm-cosmos-data`, `baseline/contactworld_ckpts/<task>/...`. The local copies of these nine are kept; the intermediate steps and `last.ckpt` were deleted without backup.
+* The nine final ContactWorld baseline checkpoints (step 100000): dataset `WitneyWW/vtm-cosmos-data`, `baseline/contactworld_ckpts/<task>/...`. The local copies of these nine were deleted as well; the intermediate steps and `last.ckpt` were deleted without backup.
 * A code snapshot (`vtm_cosmos`, `vm_diffusion` without `legacy/`, `iclr2027`, `contactworld_baseline`, `vae` and others): private model repo `WitneyWW/acts-world-model`, `code_snapshot/world_model_code_snapshot_20261221.tar.gz`.
-* Contact-window evaluation metadata and predicted latents (`contact_epoch_*_test`): `WitneyWW/vtm-cosmos-nano-ckpts`, `<run>/`. The png/mp4 files of these folders (45 GB) are **not** confirmed to be on the Hub, although the upload commit message says so. They are kept locally.
+* Contact-window evaluation metadata and predicted latents (`contact_epoch_*_test`): `WitneyWW/vtm-cosmos-nano-ckpts`, `<run>/`. The png/mp4 files of these folders (45 GB) are **not** confirmed to be on the Hub, although the upload commit message says so. They were deleted locally on 2026-12-22; regenerate them from the checkpoints with the contact-window evaluation. `WM/.venv` was deleted too (package list: `WM/venv_py310_requirements.txt`).
 
 Deleted without backup (not used by the final training): `contactworld_data/sim` (upstream ContactWorld data), smoke checkpoints and logs in `vm_diffusion/legacy/{.smoke_flowaux,_probe,slurm-logs}`, `vm_diffusion/slurm-logs`, `iclr2027/eval_0909/_work_strips`, `.checkpoints/imagebind_huge.pth` (public), `cfm/pretrained_models`, the built pages in `checkpoints/hf_spaces/`, and the smoke, external and web-page folders in `vtm_cosmos/runs/`.
 
