@@ -150,3 +150,14 @@ The training data of the paper's ContactWorld baseline (`WM/contactworld_data/re
 ## 7. `wan22-vae` removed (2026-12-21)
 
 `/group2/ct/weihanx/wan22-vae` was deleted. Its code, scripts and all five LoRA variants (`lora_out`, `lora_out_edge`, `lora_out_flow`, `lora_out_fps6`, `lora_out_refflow`; only `lora_out_refflow` is on the Hub) were moved, byte-identical (70 files, sha256 checked), to **`/group2/ct/weihanx/world_model/third_party/wan22_vae/`**; every absolute path in `vtm_cosmos/`, `vm_diffusion/` and `iclr2027/` was rewritten to it (`PYTHONPATH` in `vtm_cosmos/scripts/env.sh` too). Generated outputs were dropped: `compare_*`, `cosmos_out*`, `recon_*`, `gate_fps15`, `_contact_preview`, logs and all `*.mp4`. The release code on the `code` branch uses its own `third_party/wan22_vae` and was not touched.
+
+## 8. `world_model` deleted from the cluster (2026-12-26)
+
+`/group2/ct/weihanx/world_model` no longer exists locally. Before deletion every remaining local-only file (55,361 paths, 9.7 GB:
+development code, logs, result tables, baseline scripts and readouts, all five VAE LoRA variants, local React variants, old action
+encodings) was packed into one tar per top-level directory and uploaded to the private Hub repo `WitneyWW/acts-world-model` under
+**`final_archive_20261226/`** (tar contents compared byte-for-byte with the disk, sha256 of every archive verified on the Hub).
+`final_archive_20261226/README.md` there explains how to restore on another server: either reproduce from the release (branch `code`
++ the Hub repos of section 1), or unpack the archive into a new `world_model/` and re-download the large data listed in section 5.
+All "kept locally" / "local copy" statements above are superseded by this section: the local paths now only describe where a file
+belongs after restoring.
